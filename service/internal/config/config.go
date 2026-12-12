@@ -31,9 +31,10 @@ import (
 var embeddedConfig embed.FS
 
 type Config struct {
-	CatalogIndexer CatalogIndexerConfig `yaml:"catalog_indexer"`
-	Service        ServiceConfig        `yaml:"service"`
-	Preprocessor   PreprocessorConfig   `yaml:"preprocessor"`
+	CatalogIndexer    CatalogIndexerConfig    `yaml:"catalog_indexer"`
+	LightcurveIndexer LightcurveIndexerConfig `yaml:"lightcurve_indexer"`
+	Service           ServiceConfig           `yaml:"service"`
+	Preprocessor      PreprocessorConfig      `yaml:"preprocessor"`
 }
 
 type CatalogIndexerConfig struct {
@@ -42,6 +43,24 @@ type CatalogIndexerConfig struct {
 	Reader      ReaderConfig   `yaml:"reader"`
 	Indexer     IndexerConfig  `yaml:"indexer"`
 	ChannelSize int            `yaml:"channel_size"`
+}
+
+type LightcurveIndexerConfig struct {
+	Database    DatabaseConfig         `yaml:"database"`
+	Source      LightcurveSourceConfig `yaml:"source"`
+	Reader      ReaderConfig           `yaml:"reader"`
+	Swift       SwiftLightcurveConfig  `yaml:"swift"`
+	ChannelSize int                    `yaml:"channel_size"`
+}
+
+type LightcurveSourceConfig struct {
+	URL         string `yaml:"url"`
+	Type        string `yaml:"type"`
+	CatalogName string `yaml:"catalog_name"`
+}
+
+type SwiftLightcurveConfig struct {
+	DatasetsURL string `yaml:"datasets_url"`
 }
 
 type PreprocessorConfig struct {

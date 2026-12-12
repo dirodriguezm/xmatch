@@ -288,7 +288,8 @@ paths:
         name: radius
         required: true
         type: string
-      - description: 'Catalog to query: all, ztf, neowise or allwise (default: all)'
+      - description: 'Catalog to query: all, ztf, neowise, allwise or swift (default:
+          all)'
         in: query
         name: catalog
         type: string

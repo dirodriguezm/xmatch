@@ -262,7 +262,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Catalog to query: all, ztf, neowise or allwise (default: all)",
+                        "description": "Catalog to query: all, ztf, neowise, allwise or swift (default: all)",
                         "name": "catalog",
                         "in": "query"
                     },

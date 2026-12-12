@@ -91,6 +91,8 @@ func TestLightcurveCatalogValidation(t *testing.T) {
 		"allwise":   "neowise",
 		"ALLWISE":   "neowise",
 		" NeOWISE ": "neowise",
+		"swift":     "swift",
+		" SwIfT ":   "swift",
 	}
 
 	for catalog, expectedCatalog := range testCases {

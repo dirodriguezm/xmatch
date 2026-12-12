@@ -5,6 +5,7 @@ import (
 
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/neowise"
+	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/swift"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/ztfdr"
 	"github.com/stretchr/testify/require"
 )
@@ -70,6 +71,31 @@ func TestNewLightcurveResponse(t *testing.T) {
 	forcedEntry := response.ForcedPhotometry[0]
 	require.Equal(t, "ztf", forcedEntry.Catalog)
 	require.Equal(t, "7", forcedEntry.ObjectID)
+}
+
+func TestNewLightcurveResponseSwiftDetection(t *testing.T) {
+	detection := swift.Detection{
+		DetectionID: "detection-1", LSXPSID: "lsxps-1", Rate: 0.003535,
+		RatePos: 0.0004546, RateNeg: -0.0006223, Mjd: 59000, Band: 2, SNR: 6.5,
+	}
+	response, err := newLightcurveResponse(lightcurve.Lightcurve{Detections: []lightcurve.LightcurveObject{detection, &detection}})
+	require.NoError(t, err)
+	require.Len(t, response.Detections, 2)
+	for _, entry := range response.Detections {
+		require.Equal(t, "swift", entry.Catalog)
+		require.Equal(t, "detection-1", entry.ID)
+		require.Equal(t, "lsxps-1", entry.ObjectID)
+		require.Equal(t, 59000.0, entry.Mjd)
+		require.Equal(t, 0.003535, entry.Mag)
+		require.Equal(t, float32(0.0006223), entry.Magerr)
+		require.Equal(t, "detection-1", entry.Data["detection_id"])
+		require.Equal(t, 0.003535, entry.Data["rate"])
+		require.Equal(t, 6.5, entry.Data["snr"])
+		require.Equal(t, float64(2), entry.Data["band"])
+	}
+
+	_, err = newLightcurveResponse(lightcurve.Lightcurve{Detections: []lightcurve.LightcurveObject{(*swift.Detection)(nil)}})
+	require.EqualError(t, err, "unsupported nil lightcurve object")
 }
 
 func TestNewLightcurveResponse_UnsupportedObject(t *testing.T) {

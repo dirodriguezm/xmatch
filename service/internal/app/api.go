@@ -94,7 +94,7 @@ func MetadataService(queries *repository.Queries) (*metadata.MetadataService, er
 	return service, nil
 }
 
-func LightcurveService(cfg config.Config, conesearchService *conesearch.ConesearchService) (*lightcurve.LightcurveService, error) {
+func LightcurveService(cfg config.Config, conesearchService *conesearch.ConesearchService, xwaveRepository lightcurve.XwaveLightcurveRepository) (*lightcurve.LightcurveService, error) {
 	neowiseFilter := lightcurve.DummyLightcurveFilter
 	if cfg.Service.LightcurveServiceConfig.NeowiseConfig.UseIdFilter || cfg.Service.LightcurveServiceConfig.NeowiseConfig.UseCntrFilter {
 		neowiseFilter = neowise.Filter
@@ -111,6 +111,7 @@ func LightcurveService(cfg config.Config, conesearchService *conesearch.Conesear
 	service, err := lightcurve.New(
 		sources,
 		conesearchService,
+		xwaveRepository,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("could not create LightcurveService: %w", err)

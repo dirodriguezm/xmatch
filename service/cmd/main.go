@@ -93,6 +93,8 @@ func run(
 	case "indexer":
 		err := StartCatalogIndexer(ctx, getenv, stdout)
 		return err
+	case "lightcurve-indexer":
+		return StartLightcurveIndexer(ctx, getenv, stdout)
 	default:
 		return fmt.Errorf("unknown command: %s", command)
 	}

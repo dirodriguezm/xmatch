@@ -49,7 +49,7 @@ func StartHttpServer(
 		return fmt.Errorf("creating conesearch service: %w", err)
 	}
 
-	lightcurveService, err := app.LightcurveService(cfg, conesearchService)
+	lightcurveService, err := app.LightcurveService(cfg, conesearchService, queries)
 	if err != nil {
 		return fmt.Errorf("creating lightcurve service: %w", err)
 	}

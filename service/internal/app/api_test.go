@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/dirodriguezm/xmatch/service/internal/config"
+	"github.com/dirodriguezm/xmatch/service/internal/repository"
 	"github.com/dirodriguezm/xmatch/service/internal/search/conesearch"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/ztfdr"
@@ -21,7 +22,7 @@ func TestLightcurveService_AlwaysAddsZtfDrClient(t *testing.T) {
 		},
 	}
 
-	service, err := LightcurveService(cfg, &conesearch.ConesearchService{})
+	service, err := LightcurveService(cfg, &conesearch.ConesearchService{}, repository.New(nil))
 	require.NoError(t, err)
 
 	sources := reflect.ValueOf(service).Elem().FieldByName("sources")
@@ -40,7 +41,7 @@ func TestLightcurveService_AddsZtfDrFilterWhenEnabled(t *testing.T) {
 		},
 	}
 
-	service, err := LightcurveService(cfg, &conesearch.ConesearchService{})
+	service, err := LightcurveService(cfg, &conesearch.ConesearchService{}, repository.New(nil))
 	require.NoError(t, err)
 
 	sources := reflect.ValueOf(service).Elem().FieldByName("sources")

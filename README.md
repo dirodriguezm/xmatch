@@ -23,8 +23,7 @@ devenv shell
 ```
 
 Shell entry initialises the `healpix` submodule and generates its SWIG
-bindings when needed. See [`AGENTS.md`](AGENTS.md) for the auto-activation
-hook.
+bindings when needed.
 
 ### Commands
 
@@ -35,14 +34,14 @@ the repository:
 | --------------------------------- | ---------------------------------------------- |
 | `xwave-build`                     | Build the binary (`service/build/main`)        |
 | `xwave-release`                   | Build the fully static release binary          |
-| `xwave-run <application> [flags]` | Build and run `server` or `indexer`            |
+| `xwave-run <application> [flags]` | Build and run `server`, `indexer` or `lightcurve-indexer` |
 | `xwave-live-server`               | Run the server with live reload (`air`)        |
 | `xwave-test`                      | Run all tests with the race detector           |
 | `xwave-docs`                      | Regenerate the Swagger docs in `service/docs/` |
 | `xwave-mock`                      | Regenerate mocks with mockery                  |
 | `xwave-migrate <db>`              | Run database migrations on `<db>.db`           |
 
-The full list, including the clean-up scripts, is in [`AGENTS.md`](AGENTS.md).
+The full list, including the clean-up scripts, is defined in [`devenv.nix`](devenv.nix).
 
 ### API
 
