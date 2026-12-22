@@ -39,5 +39,5 @@ func (r Gaia) Insert(ctx context.Context, q *Queries) error {
 }
 
 func (r Swift) Insert(ctx context.Context, q *Queries) error {
-	return q.InsertSwift(ctx, r.ID)
+	return q.InsertSwift(ctx, InsertSwiftParams(r))
 }

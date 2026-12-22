@@ -248,9 +248,50 @@ func fillStructFromStrings(s any, values []string) error {
 				return fmt.Errorf("field %s: %w", t.Field(i).Name, err)
 			}
 			field.SetBool(b)
+
+		case reflect.Pointer:
+			// Nullable column: a null value leaves the pointer nil.
+			if slices.Contains(nullValues, strVal) {
+				continue
+			}
+			elem := reflect.New(field.Type().Elem())
+			if err := setScalarFromString(elem.Elem(), strVal); err != nil {
+				return fmt.Errorf("field %s: %w", t.Field(i).Name, err)
+			}
+			field.Set(elem)
 		}
 	}
 
+	return nil
+}
+
+// setScalarFromString parses a non-null CSV value into a string, integer,
+// float or bool value. It backs the pointer fields of fillStructFromStrings.
+func setScalarFromString(field reflect.Value, strVal string) error {
+	switch field.Kind() {
+	case reflect.String:
+		field.SetString(strVal)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		n, err := strconv.ParseInt(strVal, 10, 64)
+		if err != nil {
+			return err
+		}
+		field.SetInt(n)
+	case reflect.Float32, reflect.Float64:
+		f, err := strconv.ParseFloat(strVal, 64)
+		if err != nil {
+			return err
+		}
+		field.SetFloat(f)
+	case reflect.Bool:
+		b, err := strconv.ParseBool(strVal)
+		if err != nil {
+			return err
+		}
+		field.SetBool(b)
+	default:
+		return fmt.Errorf("unsupported pointer element kind %s", field.Kind())
+	}
 	return nil
 }
 

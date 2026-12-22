@@ -11,16 +11,58 @@ import (
 )
 
 const bulkGetSwift = `-- name: BulkGetSwift :many
-SELECT swift.id, mastercat.ra, mastercat.dec
+SELECT swift.id, swift.lsxps_id, swift.ra, swift.decl, swift.err90, swift.nearest_neighbour, swift.nearest_neighbour_id, swift.rate_band0, swift.rate_band0_pos, swift.rate_band0_neg, swift.rate_band1, swift.rate_band1_pos, swift.rate_band1_neg, swift.rate_band2, swift.rate_band2_pos, swift.rate_band2_neg, swift.rate_band3, swift.rate_band3_pos, swift.rate_band3_neg, swift.counts_band0, swift.counts_band1, swift.counts_band2, swift.counts_band3, swift.pvar_pchi_snapshot_band0, swift.galactic_nh, swift.which_pow, swift.which_apec, swift.pow_ecfo, swift.pow_ecfu, swift.pow_flux, swift.pow_flux_pos, swift.pow_flux_neg, swift.pow_unabs_flux, swift.pow_unabs_flux_pos, swift.pow_unabs_flux_neg, swift.apec_ecfo, swift.apec_ecfu, swift.apec_flux, swift.apec_flux_pos, swift.apec_flux_neg, swift.apec_unabs_flux, swift.apec_unabs_flux_pos, swift.apec_unabs_flux_neg, mastercat.ra, mastercat.dec
 FROM swift
 JOIN mastercat ON mastercat.id = swift.id
 WHERE swift.id IN (/*SLICE:id*/?)
 `
 
 type BulkGetSwiftRow struct {
-	ID  string  `json:"id"`
-	Ra  float64 `json:"ra"`
-	Dec float64 `json:"dec"`
+	ID                    string   `json:"id"`
+	LsxpsID               int64    `json:"lsxps_id"`
+	Ra                    *float64 `json:"ra"`
+	Decl                  *float64 `json:"decl"`
+	Err90                 *float64 `json:"err90"`
+	NearestNeighbour      *float64 `json:"nearest_neighbour"`
+	NearestNeighbourID    *int64   `json:"nearest_neighbour_id"`
+	RateBand0             *float64 `json:"rate_band0"`
+	RateBand0Pos          *float64 `json:"rate_band0_pos"`
+	RateBand0Neg          *float64 `json:"rate_band0_neg"`
+	RateBand1             *float64 `json:"rate_band1"`
+	RateBand1Pos          *float64 `json:"rate_band1_pos"`
+	RateBand1Neg          *float64 `json:"rate_band1_neg"`
+	RateBand2             *float64 `json:"rate_band2"`
+	RateBand2Pos          *float64 `json:"rate_band2_pos"`
+	RateBand2Neg          *float64 `json:"rate_band2_neg"`
+	RateBand3             *float64 `json:"rate_band3"`
+	RateBand3Pos          *float64 `json:"rate_band3_pos"`
+	RateBand3Neg          *float64 `json:"rate_band3_neg"`
+	CountsBand0           *float64 `json:"counts_band0"`
+	CountsBand1           *float64 `json:"counts_band1"`
+	CountsBand2           *float64 `json:"counts_band2"`
+	CountsBand3           *float64 `json:"counts_band3"`
+	PvarPchiSnapshotBand0 *float64 `json:"pvar_pchi_snapshot_band0"`
+	GalacticNh            *float64 `json:"galactic_nh"`
+	WhichPow              *string  `json:"which_pow"`
+	WhichApec             *string  `json:"which_apec"`
+	PowEcfo               *float64 `json:"pow_ecfo"`
+	PowEcfu               *float64 `json:"pow_ecfu"`
+	PowFlux               *float64 `json:"pow_flux"`
+	PowFluxPos            *float64 `json:"pow_flux_pos"`
+	PowFluxNeg            *float64 `json:"pow_flux_neg"`
+	PowUnabsFlux          *float64 `json:"pow_unabs_flux"`
+	PowUnabsFluxPos       *float64 `json:"pow_unabs_flux_pos"`
+	PowUnabsFluxNeg       *float64 `json:"pow_unabs_flux_neg"`
+	ApecEcfo              *float64 `json:"apec_ecfo"`
+	ApecEcfu              *float64 `json:"apec_ecfu"`
+	ApecFlux              *float64 `json:"apec_flux"`
+	ApecFluxPos           *float64 `json:"apec_flux_pos"`
+	ApecFluxNeg           *float64 `json:"apec_flux_neg"`
+	ApecUnabsFlux         *float64 `json:"apec_unabs_flux"`
+	ApecUnabsFluxPos      *float64 `json:"apec_unabs_flux_pos"`
+	ApecUnabsFluxNeg      *float64 `json:"apec_unabs_flux_neg"`
+	Ra_2                  float64  `json:"ra_2"`
+	Dec                   float64  `json:"dec"`
 }
 
 func (q *Queries) BulkGetSwift(ctx context.Context, id []string) ([]BulkGetSwiftRow, error) {
@@ -42,7 +84,53 @@ func (q *Queries) BulkGetSwift(ctx context.Context, id []string) ([]BulkGetSwift
 	var items []BulkGetSwiftRow
 	for rows.Next() {
 		var i BulkGetSwiftRow
-		if err := rows.Scan(&i.ID, &i.Ra, &i.Dec); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.LsxpsID,
+			&i.Ra,
+			&i.Decl,
+			&i.Err90,
+			&i.NearestNeighbour,
+			&i.NearestNeighbourID,
+			&i.RateBand0,
+			&i.RateBand0Pos,
+			&i.RateBand0Neg,
+			&i.RateBand1,
+			&i.RateBand1Pos,
+			&i.RateBand1Neg,
+			&i.RateBand2,
+			&i.RateBand2Pos,
+			&i.RateBand2Neg,
+			&i.RateBand3,
+			&i.RateBand3Pos,
+			&i.RateBand3Neg,
+			&i.CountsBand0,
+			&i.CountsBand1,
+			&i.CountsBand2,
+			&i.CountsBand3,
+			&i.PvarPchiSnapshotBand0,
+			&i.GalacticNh,
+			&i.WhichPow,
+			&i.WhichApec,
+			&i.PowEcfo,
+			&i.PowEcfu,
+			&i.PowFlux,
+			&i.PowFluxPos,
+			&i.PowFluxNeg,
+			&i.PowUnabsFlux,
+			&i.PowUnabsFluxPos,
+			&i.PowUnabsFluxNeg,
+			&i.ApecEcfo,
+			&i.ApecEcfu,
+			&i.ApecFlux,
+			&i.ApecFluxPos,
+			&i.ApecFluxNeg,
+			&i.ApecUnabsFlux,
+			&i.ApecUnabsFluxPos,
+			&i.ApecUnabsFluxNeg,
+			&i.Ra_2,
+			&i.Dec,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -57,34 +145,254 @@ func (q *Queries) BulkGetSwift(ctx context.Context, id []string) ([]BulkGetSwift
 }
 
 const getSwift = `-- name: GetSwift :one
-SELECT swift.id, mastercat.ra, mastercat.dec
+SELECT swift.id, swift.lsxps_id, swift.ra, swift.decl, swift.err90, swift.nearest_neighbour, swift.nearest_neighbour_id, swift.rate_band0, swift.rate_band0_pos, swift.rate_band0_neg, swift.rate_band1, swift.rate_band1_pos, swift.rate_band1_neg, swift.rate_band2, swift.rate_band2_pos, swift.rate_band2_neg, swift.rate_band3, swift.rate_band3_pos, swift.rate_band3_neg, swift.counts_band0, swift.counts_band1, swift.counts_band2, swift.counts_band3, swift.pvar_pchi_snapshot_band0, swift.galactic_nh, swift.which_pow, swift.which_apec, swift.pow_ecfo, swift.pow_ecfu, swift.pow_flux, swift.pow_flux_pos, swift.pow_flux_neg, swift.pow_unabs_flux, swift.pow_unabs_flux_pos, swift.pow_unabs_flux_neg, swift.apec_ecfo, swift.apec_ecfu, swift.apec_flux, swift.apec_flux_pos, swift.apec_flux_neg, swift.apec_unabs_flux, swift.apec_unabs_flux_pos, swift.apec_unabs_flux_neg, mastercat.ra, mastercat.dec
 FROM swift
 JOIN mastercat ON mastercat.id = swift.id
 WHERE swift.id = ?
 `
 
 type GetSwiftRow struct {
-	ID  string  `json:"id"`
-	Ra  float64 `json:"ra"`
-	Dec float64 `json:"dec"`
+	ID                    string   `json:"id"`
+	LsxpsID               int64    `json:"lsxps_id"`
+	Ra                    *float64 `json:"ra"`
+	Decl                  *float64 `json:"decl"`
+	Err90                 *float64 `json:"err90"`
+	NearestNeighbour      *float64 `json:"nearest_neighbour"`
+	NearestNeighbourID    *int64   `json:"nearest_neighbour_id"`
+	RateBand0             *float64 `json:"rate_band0"`
+	RateBand0Pos          *float64 `json:"rate_band0_pos"`
+	RateBand0Neg          *float64 `json:"rate_band0_neg"`
+	RateBand1             *float64 `json:"rate_band1"`
+	RateBand1Pos          *float64 `json:"rate_band1_pos"`
+	RateBand1Neg          *float64 `json:"rate_band1_neg"`
+	RateBand2             *float64 `json:"rate_band2"`
+	RateBand2Pos          *float64 `json:"rate_band2_pos"`
+	RateBand2Neg          *float64 `json:"rate_band2_neg"`
+	RateBand3             *float64 `json:"rate_band3"`
+	RateBand3Pos          *float64 `json:"rate_band3_pos"`
+	RateBand3Neg          *float64 `json:"rate_band3_neg"`
+	CountsBand0           *float64 `json:"counts_band0"`
+	CountsBand1           *float64 `json:"counts_band1"`
+	CountsBand2           *float64 `json:"counts_band2"`
+	CountsBand3           *float64 `json:"counts_band3"`
+	PvarPchiSnapshotBand0 *float64 `json:"pvar_pchi_snapshot_band0"`
+	GalacticNh            *float64 `json:"galactic_nh"`
+	WhichPow              *string  `json:"which_pow"`
+	WhichApec             *string  `json:"which_apec"`
+	PowEcfo               *float64 `json:"pow_ecfo"`
+	PowEcfu               *float64 `json:"pow_ecfu"`
+	PowFlux               *float64 `json:"pow_flux"`
+	PowFluxPos            *float64 `json:"pow_flux_pos"`
+	PowFluxNeg            *float64 `json:"pow_flux_neg"`
+	PowUnabsFlux          *float64 `json:"pow_unabs_flux"`
+	PowUnabsFluxPos       *float64 `json:"pow_unabs_flux_pos"`
+	PowUnabsFluxNeg       *float64 `json:"pow_unabs_flux_neg"`
+	ApecEcfo              *float64 `json:"apec_ecfo"`
+	ApecEcfu              *float64 `json:"apec_ecfu"`
+	ApecFlux              *float64 `json:"apec_flux"`
+	ApecFluxPos           *float64 `json:"apec_flux_pos"`
+	ApecFluxNeg           *float64 `json:"apec_flux_neg"`
+	ApecUnabsFlux         *float64 `json:"apec_unabs_flux"`
+	ApecUnabsFluxPos      *float64 `json:"apec_unabs_flux_pos"`
+	ApecUnabsFluxNeg      *float64 `json:"apec_unabs_flux_neg"`
+	Ra_2                  float64  `json:"ra_2"`
+	Dec                   float64  `json:"dec"`
 }
 
 func (q *Queries) GetSwift(ctx context.Context, id string) (GetSwiftRow, error) {
 	row := q.db.QueryRowContext(ctx, getSwift, id)
 	var i GetSwiftRow
-	err := row.Scan(&i.ID, &i.Ra, &i.Dec)
+	err := row.Scan(
+		&i.ID,
+		&i.LsxpsID,
+		&i.Ra,
+		&i.Decl,
+		&i.Err90,
+		&i.NearestNeighbour,
+		&i.NearestNeighbourID,
+		&i.RateBand0,
+		&i.RateBand0Pos,
+		&i.RateBand0Neg,
+		&i.RateBand1,
+		&i.RateBand1Pos,
+		&i.RateBand1Neg,
+		&i.RateBand2,
+		&i.RateBand2Pos,
+		&i.RateBand2Neg,
+		&i.RateBand3,
+		&i.RateBand3Pos,
+		&i.RateBand3Neg,
+		&i.CountsBand0,
+		&i.CountsBand1,
+		&i.CountsBand2,
+		&i.CountsBand3,
+		&i.PvarPchiSnapshotBand0,
+		&i.GalacticNh,
+		&i.WhichPow,
+		&i.WhichApec,
+		&i.PowEcfo,
+		&i.PowEcfu,
+		&i.PowFlux,
+		&i.PowFluxPos,
+		&i.PowFluxNeg,
+		&i.PowUnabsFlux,
+		&i.PowUnabsFluxPos,
+		&i.PowUnabsFluxNeg,
+		&i.ApecEcfo,
+		&i.ApecEcfu,
+		&i.ApecFlux,
+		&i.ApecFluxPos,
+		&i.ApecFluxNeg,
+		&i.ApecUnabsFlux,
+		&i.ApecUnabsFluxPos,
+		&i.ApecUnabsFluxNeg,
+		&i.Ra_2,
+		&i.Dec,
+	)
 	return i, err
 }
 
 const insertSwift = `-- name: InsertSwift :exec
 INSERT INTO swift (
-    id
+    id,
+    lsxps_id,
+    ra,
+    decl,
+    err90,
+    nearest_neighbour,
+    nearest_neighbour_id,
+    rate_band0,
+    rate_band0_pos,
+    rate_band0_neg,
+    rate_band1,
+    rate_band1_pos,
+    rate_band1_neg,
+    rate_band2,
+    rate_band2_pos,
+    rate_band2_neg,
+    rate_band3,
+    rate_band3_pos,
+    rate_band3_neg,
+    counts_band0,
+    counts_band1,
+    counts_band2,
+    counts_band3,
+    pvar_pchi_snapshot_band0,
+    galactic_nh,
+    which_pow,
+    which_apec,
+    pow_ecfo,
+    pow_ecfu,
+    pow_flux,
+    pow_flux_pos,
+    pow_flux_neg,
+    pow_unabs_flux,
+    pow_unabs_flux_pos,
+    pow_unabs_flux_neg,
+    apec_ecfo,
+    apec_ecfu,
+    apec_flux,
+    apec_flux_pos,
+    apec_flux_neg,
+    apec_unabs_flux,
+    apec_unabs_flux_pos,
+    apec_unabs_flux_neg
 ) VALUES (
-    ?
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 )
 `
 
-func (q *Queries) InsertSwift(ctx context.Context, id string) error {
-	_, err := q.db.ExecContext(ctx, insertSwift, id)
+type InsertSwiftParams struct {
+	ID                    string   `json:"id"`
+	LsxpsID               int64    `json:"lsxps_id"`
+	Ra                    *float64 `json:"ra"`
+	Decl                  *float64 `json:"decl"`
+	Err90                 *float64 `json:"err90"`
+	NearestNeighbour      *float64 `json:"nearest_neighbour"`
+	NearestNeighbourID    *int64   `json:"nearest_neighbour_id"`
+	RateBand0             *float64 `json:"rate_band0"`
+	RateBand0Pos          *float64 `json:"rate_band0_pos"`
+	RateBand0Neg          *float64 `json:"rate_band0_neg"`
+	RateBand1             *float64 `json:"rate_band1"`
+	RateBand1Pos          *float64 `json:"rate_band1_pos"`
+	RateBand1Neg          *float64 `json:"rate_band1_neg"`
+	RateBand2             *float64 `json:"rate_band2"`
+	RateBand2Pos          *float64 `json:"rate_band2_pos"`
+	RateBand2Neg          *float64 `json:"rate_band2_neg"`
+	RateBand3             *float64 `json:"rate_band3"`
+	RateBand3Pos          *float64 `json:"rate_band3_pos"`
+	RateBand3Neg          *float64 `json:"rate_band3_neg"`
+	CountsBand0           *float64 `json:"counts_band0"`
+	CountsBand1           *float64 `json:"counts_band1"`
+	CountsBand2           *float64 `json:"counts_band2"`
+	CountsBand3           *float64 `json:"counts_band3"`
+	PvarPchiSnapshotBand0 *float64 `json:"pvar_pchi_snapshot_band0"`
+	GalacticNh            *float64 `json:"galactic_nh"`
+	WhichPow              *string  `json:"which_pow"`
+	WhichApec             *string  `json:"which_apec"`
+	PowEcfo               *float64 `json:"pow_ecfo"`
+	PowEcfu               *float64 `json:"pow_ecfu"`
+	PowFlux               *float64 `json:"pow_flux"`
+	PowFluxPos            *float64 `json:"pow_flux_pos"`
+	PowFluxNeg            *float64 `json:"pow_flux_neg"`
+	PowUnabsFlux          *float64 `json:"pow_unabs_flux"`
+	PowUnabsFluxPos       *float64 `json:"pow_unabs_flux_pos"`
+	PowUnabsFluxNeg       *float64 `json:"pow_unabs_flux_neg"`
+	ApecEcfo              *float64 `json:"apec_ecfo"`
+	ApecEcfu              *float64 `json:"apec_ecfu"`
+	ApecFlux              *float64 `json:"apec_flux"`
+	ApecFluxPos           *float64 `json:"apec_flux_pos"`
+	ApecFluxNeg           *float64 `json:"apec_flux_neg"`
+	ApecUnabsFlux         *float64 `json:"apec_unabs_flux"`
+	ApecUnabsFluxPos      *float64 `json:"apec_unabs_flux_pos"`
+	ApecUnabsFluxNeg      *float64 `json:"apec_unabs_flux_neg"`
+}
+
+func (q *Queries) InsertSwift(ctx context.Context, arg InsertSwiftParams) error {
+	_, err := q.db.ExecContext(ctx, insertSwift,
+		arg.ID,
+		arg.LsxpsID,
+		arg.Ra,
+		arg.Decl,
+		arg.Err90,
+		arg.NearestNeighbour,
+		arg.NearestNeighbourID,
+		arg.RateBand0,
+		arg.RateBand0Pos,
+		arg.RateBand0Neg,
+		arg.RateBand1,
+		arg.RateBand1Pos,
+		arg.RateBand1Neg,
+		arg.RateBand2,
+		arg.RateBand2Pos,
+		arg.RateBand2Neg,
+		arg.RateBand3,
+		arg.RateBand3Pos,
+		arg.RateBand3Neg,
+		arg.CountsBand0,
+		arg.CountsBand1,
+		arg.CountsBand2,
+		arg.CountsBand3,
+		arg.PvarPchiSnapshotBand0,
+		arg.GalacticNh,
+		arg.WhichPow,
+		arg.WhichApec,
+		arg.PowEcfo,
+		arg.PowEcfu,
+		arg.PowFlux,
+		arg.PowFluxPos,
+		arg.PowFluxNeg,
+		arg.PowUnabsFlux,
+		arg.PowUnabsFluxPos,
+		arg.PowUnabsFluxNeg,
+		arg.ApecEcfo,
+		arg.ApecEcfu,
+		arg.ApecFlux,
+		arg.ApecFluxPos,
+		arg.ApecFluxNeg,
+		arg.ApecUnabsFlux,
+		arg.ApecUnabsFluxPos,
+		arg.ApecUnabsFluxNeg,
+	)
 	return err
 }

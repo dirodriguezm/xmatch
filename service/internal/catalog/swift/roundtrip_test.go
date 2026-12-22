@@ -14,7 +14,14 @@ func TestRoundTrip(t *testing.T) {
 	queries := testutils.CatalogDB(t)
 	ctx := context.Background()
 
-	raw := InputSchema{LSXPSID: "12345", IAUName: "LSXPS J000000.0+000000", RA: 12.3, Dec: -4.5}
+	raw := InputSchema{
+		LSXPSID:   12345,
+		IAUName:   "LSXPS J000000.0+000000",
+		RA:        12.3,
+		Dec:       -4.5,
+		RateBand0: new(0.5),
+		PowFlux:   new(3.4e-13),
+	}
 
 	ra, dec := raw.GetCoordinates()
 	mastercat := repository.Mastercat{
@@ -32,8 +39,12 @@ func TestRoundTrip(t *testing.T) {
 
 	byID, err := queries.GetSwift(ctx, "LSXPS J000000.0+000000")
 	require.NoError(t, err)
-	assert.Equal(t, mastercat.Ra, byID.Ra)
-	assert.Equal(t, mastercat.Dec, byID.Dec)
+	assert.Equal(t, int64(12345), byID.LsxpsID)
+	require.NotNil(t, byID.RateBand0)
+	assert.Equal(t, 0.5, *byID.RateBand0)
+	require.NotNil(t, byID.PowFlux)
+	assert.Equal(t, 3.4e-13, *byID.PowFlux)
+	assert.Nil(t, byID.ApecFlux)
 
 	bulk, err := queries.BulkGetSwift(ctx, []string{"LSXPS J000000.0+000000"})
 	require.NoError(t, err)
