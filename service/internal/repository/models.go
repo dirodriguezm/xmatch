@@ -211,3 +211,49 @@ type Mastercat struct {
 	Dec  float64 `json:"dec"`
 	Cat  string  `json:"cat"`
 }
+
+type Swift struct {
+	ID                    string   `json:"id"`
+	LsxpsID               int64    `json:"lsxps_id"`
+	Ra                    *float64 `json:"ra"`
+	Decl                  *float64 `json:"decl"`
+	Err90                 *float64 `json:"err90"`
+	NearestNeighbour      *float64 `json:"nearest_neighbour"`
+	NearestNeighbourID    *int64   `json:"nearest_neighbour_id"`
+	RateBand0             *float64 `json:"rate_band0"`
+	RateBand0Pos          *float64 `json:"rate_band0_pos"`
+	RateBand0Neg          *float64 `json:"rate_band0_neg"`
+	RateBand1             *float64 `json:"rate_band1"`
+	RateBand1Pos          *float64 `json:"rate_band1_pos"`
+	RateBand1Neg          *float64 `json:"rate_band1_neg"`
+	RateBand2             *float64 `json:"rate_band2"`
+	RateBand2Pos          *float64 `json:"rate_band2_pos"`
+	RateBand2Neg          *float64 `json:"rate_band2_neg"`
+	RateBand3             *float64 `json:"rate_band3"`
+	RateBand3Pos          *float64 `json:"rate_band3_pos"`
+	RateBand3Neg          *float64 `json:"rate_band3_neg"`
+	CountsBand0           *float64 `json:"counts_band0"`
+	CountsBand1           *float64 `json:"counts_band1"`
+	CountsBand2           *float64 `json:"counts_band2"`
+	CountsBand3           *float64 `json:"counts_band3"`
+	PvarPchiSnapshotBand0 *float64 `json:"pvar_pchi_snapshot_band0"`
+	GalacticNh            *float64 `json:"galactic_nh"`
+	WhichPow              *string  `json:"which_pow"`
+	WhichApec             *string  `json:"which_apec"`
+	PowEcfo               *float64 `json:"pow_ecfo"`
+	PowEcfu               *float64 `json:"pow_ecfu"`
+	PowFlux               *float64 `json:"pow_flux"`
+	PowFluxPos            *float64 `json:"pow_flux_pos"`
+	PowFluxNeg            *float64 `json:"pow_flux_neg"`
+	PowUnabsFlux          *float64 `json:"pow_unabs_flux"`
+	PowUnabsFluxPos       *float64 `json:"pow_unabs_flux_pos"`
+	PowUnabsFluxNeg       *float64 `json:"pow_unabs_flux_neg"`
+	ApecEcfo              *float64 `json:"apec_ecfo"`
+	ApecEcfu              *float64 `json:"apec_ecfu"`
+	ApecFlux              *float64 `json:"apec_flux"`
+	ApecFluxPos           *float64 `json:"apec_flux_pos"`
+	ApecFluxNeg           *float64 `json:"apec_flux_neg"`
+	ApecUnabsFlux         *float64 `json:"apec_unabs_flux"`
+	ApecUnabsFluxPos      *float64 `json:"apec_unabs_flux_pos"`
+	ApecUnabsFluxNeg      *float64 `json:"apec_unabs_flux_neg"`
+}
