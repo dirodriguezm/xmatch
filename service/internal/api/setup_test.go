@@ -66,6 +66,7 @@ func beforeTest(t *testing.T) {
 	_, _ = db.Exec("DELETE FROM allwise;")
 	_, _ = db.Exec("DELETE FROM gaia;")
 	_, _ = db.Exec("DELETE FROM erosita;")
+	_, _ = db.Exec("DELETE FROM swift_detections;")
 }
 
 func TestMain(m *testing.M) {
@@ -156,7 +157,7 @@ service:
 		panic(fmt.Errorf("creating conesearch service: %w", err))
 	}
 
-	lightcurveService, err := app.LightcurveService(cfg, conesearchService)
+	lightcurveService, err := app.LightcurveService(cfg, conesearchService, queries)
 	if err != nil {
 		_ = db.Close()
 		panic(fmt.Errorf("creating lightcurve service: %w", err))

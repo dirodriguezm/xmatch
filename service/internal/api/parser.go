@@ -79,9 +79,10 @@ func parseLightcurveCatalog(catalog string) (string, error) {
 		return "all", nil
 	}
 
-	availableCatalogs := []string{"all", "ztf", "neowise", "allwise"}
+	availableCatalogs := []string{"all", "ztf", "neowise", "allwise", "swift"}
 	if !slices.Contains(availableCatalogs, normalizedCatalog) {
-		return "", NewParseError(catalog, "catalog", "Catalog must be one of all, ztf, neowise, allwise.")
+		return "", NewParseError(catalog, "catalog",
+			fmt.Sprintf("Catalog must be one of %s.", strings.Join(availableCatalogs, ", ")))
 	}
 
 	if normalizedCatalog == "allwise" {

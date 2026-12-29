@@ -14,11 +14,14 @@
 package lightcurve
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
 
+	"github.com/dirodriguezm/xmatch/service/internal/repository"
 	"github.com/dirodriguezm/xmatch/service/internal/search/conesearch"
+	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/swift"
 )
 
 type ExternalClient interface {
@@ -27,6 +30,10 @@ type ExternalClient interface {
 
 type ConesearchService interface {
 	FindMetadataByConesearch(float64, float64, float64, int, string) ([]conesearch.MetadataResult, error)
+}
+
+type XwaveLightcurveRepository interface {
+	FindSwiftDetectionsByObjectIDs(context.Context, []string) ([]repository.SwiftDetection, error)
 }
 
 type LightcurveFilter func(Lightcurve, []conesearch.MetadataResult) Lightcurve
@@ -48,17 +55,32 @@ type Source struct {
 	Filter  LightcurveFilter
 }
 
+type metadataFetchResult struct {
+	objects []conesearch.MetadataResult
+	err     error
+}
+
+type xwaveFetchResult struct {
+	lightcurve Lightcurve
+	err        error
+}
+
 type LightcurveService struct {
 	sources           []Source
 	conesearchService ConesearchService
+	xwaveRepository   XwaveLightcurveRepository
 }
 
 func New(
 	sources []Source,
 	conesearchService ConesearchService,
+	xwaveRepository XwaveLightcurveRepository,
 ) (*LightcurveService, error) {
 	if conesearchService == nil {
 		return nil, fmt.Errorf("conesearchService was nil while creating LightcurveService")
+	}
+	if xwaveRepository == nil {
+		return nil, fmt.Errorf("xwaveRepository was nil while creating LightcurveService")
 	}
 	if len(sources) == 0 {
 		return nil, fmt.Errorf("sources was empty while creating LightcurveService")
@@ -71,7 +93,11 @@ func New(
 			sources[i].Filter = DummyLightcurveFilter
 		}
 	}
-	return &LightcurveService{sources, conesearchService}, nil
+	return &LightcurveService{
+		sources:           sources,
+		conesearchService: conesearchService,
+		xwaveRepository:   xwaveRepository,
+	}, nil
 }
 
 // GetLightcurve retrieves lightcurve data by querying multiple external clients concurrently.
@@ -108,9 +134,13 @@ func (service *LightcurveService) GetLightcurve(ra, dec, radius float64, nobject
 	// Step 1: Fetch external clients and conesearch data concurrently
 	clientData := make(chan ClientResult, len(selectedSources))
 	service.fetchClientData(clientData, selectedSources, ra, dec, radius, nobjects)
-	metadataResult := make(chan []conesearch.MetadataResult, 1)
-	errors := make(chan error, 1)
-	service.fetchConesearchData(metadataResult, errors, ra, dec, radius, nobjects, metadataCatalog(catalog))
+	metadataResult := make(chan metadataFetchResult, 1)
+	go func() {
+		defer close(metadataResult)
+
+		objects, err := service.getObjects(ra, dec, radius, nobjects, metadataCatalog(catalog))
+		metadataResult <- metadataFetchResult{objects: objects, err: err}
+	}()
 
 	// Wait for all data to be fetched
 	clientResults, err := service.collectClientResults(clientData)
@@ -118,28 +148,27 @@ func (service *LightcurveService) GetLightcurve(ra, dec, radius float64, nobject
 	if err != nil {
 		return mergedClientResult, err
 	}
-	objectIds, objects, err := service.extractObjectIds(metadataResult, errors)
-	if err != nil {
-		return Lightcurve{}, err
+	metadata := <-metadataResult
+	if metadata.err != nil {
+		return Lightcurve{}, metadata.err
 	}
-	if len(objectIds) == 0 {
+	objects := metadata.objects
+	if len(objects) == 0 {
 		return mergedClientResult, nil
 	}
 
 	// Step 2: Fetch Xwave data and apply filters concurrently
-	xwaveLightcurve := make(chan Lightcurve, 1)
-	xwaveError := make(chan error, 1)
-	service.getXwaveLightcurve(objectIds, xwaveLightcurve, xwaveError)
+	xwaveResult := make(chan xwaveFetchResult, 1)
+	service.getXwaveLightcurve(objects, xwaveResult)
 	filteredOutput := make(chan Lightcurve, 1)
 	service.filterLightcurve(filteredOutput, objects, clientResults)
 
 	// Wait for data to be fetched and filtered. Then merge the results.
-	select {
-	case xWaveLightcurve := <-xwaveLightcurve:
-		return service.mergeLightcurves([]Lightcurve{xWaveLightcurve, <-filteredOutput}), nil
-	case err := <-xwaveError:
-		return Lightcurve{}, fmt.Errorf("could not get x-wave lightcurve: %w", err)
+	result := <-xwaveResult
+	if result.err != nil {
+		return Lightcurve{}, fmt.Errorf("could not get x-wave lightcurve: %w", result.err)
 	}
+	return service.mergeLightcurves([]Lightcurve{result.lightcurve, <-filteredOutput}), nil
 }
 
 // fetchClientData concurrently fetches lightcurve data from all external clients.
@@ -172,68 +201,6 @@ func (service *LightcurveService) fetchClientData(output chan<- ClientResult, so
 	}()
 }
 
-// fetchConesearchData concurrently fetches metadata from the conesearch service.
-// It executes the conesearch query in a goroutine and sends results through the output channel.
-// If an error occurs, it sends the error through the errors channel.
-//
-// Parameters:
-//   - output: Channel to send metadata results to
-//   - errors: Channel to send errors to
-//   - ra: Right ascension coordinate in degrees
-//   - dec: Declination coordinate in degrees
-//   - radius: Search radius in degrees
-//   - nobjects: Maximum number of objects to retrieve
-func (service *LightcurveService) fetchConesearchData(
-	output chan<- []conesearch.MetadataResult,
-	errors chan<- error,
-	ra, dec, radius float64,
-	nobjects int,
-	catalog string,
-) {
-	go func() {
-		defer close(output)
-
-		result, err := service.getObjects(ra, dec, radius, nobjects, catalog)
-		if err != nil {
-			errors <- err
-			return
-		}
-		output <- result
-	}()
-}
-
-// extractObjectIds extracts object IDs and metadata from conesearch results.
-// It waits for metadata results from the conesearch service and extracts all object IDs
-// and their corresponding metadata objects from the results.
-//
-// Parameters:
-//   - metadataResult: Channel receiving conesearch metadata results
-//   - errors: Channel receiving any errors from conesearch
-//
-// Returns:
-//   - []string: Slice of extracted object IDs
-//   - []MetadataExtended: Slice of metadata objects
-//   - error: Any error encountered during extraction
-func (service *LightcurveService) extractObjectIds(
-	metadataResult <-chan []conesearch.MetadataResult,
-	errors chan error,
-) ([]string, []conesearch.MetadataResult, error) {
-	objectIds := make([]string, 0)
-	objects := make([]conesearch.MetadataResult, 0)
-	select {
-	case res := <-metadataResult:
-		for i := range res {
-			for j := range res[i].Data {
-				objectIds = append(objectIds, res[i].Data[j].ID)
-			}
-			objects = append(objects, conesearch.MetadataResult{Catalog: res[i].Catalog, Data: res[i].Data})
-		}
-		return objectIds, objects, nil
-	case err := <-errors:
-		return nil, nil, err
-	}
-}
-
 // getObjects retrieves objects from the conesearch service for the given celestial coordinates.
 // It queries the conesearch service with the specified parameters and extracts object IDs from the results.
 //
@@ -254,18 +221,43 @@ func (service *LightcurveService) getObjects(ra, dec, radius float64, neighbors 
 	return objects, nil
 }
 
-// getXwaveLightcurve retrieves lightcurve data from the Xwave service for the given object IDs.
-// Currently returns an empty lightcurve as a placeholder implementation.
-//
-// Parameters:
-//   - ids: Slice of object IDs to fetch lightcurve data for
-//   - result: Channel to send the result to
-//   - err: Channel to send errors to
-func (service *LightcurveService) getXwaveLightcurve(_ []string, result chan<- Lightcurve, _ chan error) {
+// getXwaveLightcurve retrieves internal XWave lightcurve data for metadata groups.
+func (service *LightcurveService) getXwaveLightcurve(
+	objects []conesearch.MetadataResult,
+	output chan<- xwaveFetchResult,
+) {
 	go func() {
-		defer close(result)
-		result <- Lightcurve{}
+		defer close(output)
+
+		lightcurve, err := service.getSwiftLightcurve(objects)
+		output <- xwaveFetchResult{lightcurve: lightcurve, err: err}
 	}()
+}
+
+func (service *LightcurveService) getSwiftLightcurve(objects []conesearch.MetadataResult) (Lightcurve, error) {
+	var ids []string
+	for _, group := range objects {
+		if normalizeCatalog(group.Catalog) != "swift" {
+			continue
+		}
+		for _, object := range group.Data {
+			ids = append(ids, object.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return Lightcurve{}, nil
+	}
+
+	rows, err := service.xwaveRepository.FindSwiftDetectionsByObjectIDs(context.Background(), ids)
+	if err != nil {
+		return Lightcurve{}, fmt.Errorf("could not get swift detections: %w", err)
+	}
+
+	detections := make([]LightcurveObject, 0, len(rows))
+	for _, row := range rows {
+		detections = append(detections, swift.NewDetection(row))
+	}
+	return Lightcurve{Detections: detections}, nil
 }
 
 // filterLightcurve applies all configured lightcurve filters to the input lightcurve.
@@ -283,11 +275,7 @@ func (service *LightcurveService) filterLightcurve(output chan<- Lightcurve, obj
 		filteredLightcurves := make([]Lightcurve, len(clientResults))
 
 		for i := range clientResults {
-			filter := clientResults[i].Filter
-			if filter == nil {
-				filter = DummyLightcurveFilter
-			}
-			filteredLightcurves[i] = filter(clientResults[i].Lightcurve, objects)
+			filteredLightcurves[i] = clientResults[i].Filter(clientResults[i].Lightcurve, objects)
 		}
 
 		output <- service.mergeLightcurves(filteredLightcurves)
@@ -313,6 +301,9 @@ func (service *LightcurveService) selectSources(catalog string) ([]Source, error
 	if normalizedCatalog == "all" {
 		return service.sources, nil
 	}
+	if normalizedCatalog == "swift" {
+		return nil, nil
+	}
 
 	selectedSources := make([]Source, 0)
 	for i := range service.sources {
@@ -336,7 +327,7 @@ func metadataCatalog(catalog string) string {
 }
 
 func normalizeCatalog(catalog string) string {
-	normalizedCatalog := strings.ToLower(catalog)
+	normalizedCatalog := strings.ToLower(strings.TrimSpace(catalog))
 	if normalizedCatalog == "allwise" {
 		return "neowise"
 	}

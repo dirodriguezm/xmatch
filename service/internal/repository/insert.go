@@ -22,6 +22,10 @@ type Insertable interface {
 	Insert(context.Context, *Queries) error
 }
 
+func (r SwiftDetection) Insert(ctx context.Context, q *Queries) error {
+	return q.InsertSwiftDetection(ctx, InsertSwiftDetectionParams(r))
+}
+
 func (r Mastercat) Insert(ctx context.Context, q *Queries) error {
 	return q.InsertObject(ctx, InsertObjectParams(r))
 }

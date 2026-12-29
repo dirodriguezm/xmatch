@@ -211,3 +211,30 @@ type Mastercat struct {
 	Dec  float64 `json:"dec"`
 	Cat  string  `json:"cat"`
 }
+
+type SwiftDetection struct {
+	DetectionID           string  `json:"detection_id"`
+	DatasetID             string  `json:"dataset_id"`
+	ObsID                 string  `json:"obs_id"`
+	LsxpsID               string  `json:"lsxps_id"`
+	Band                  int64   `json:"band"`
+	CorrectedExposure     float64 `json:"corrected_exposure"`
+	Ra                    float64 `json:"ra"`
+	RaPos                 float64 `json:"ra_pos"`
+	RaNeg                 float64 `json:"ra_neg"`
+	Decl                  float64 `json:"decl"`
+	DeclPos               float64 `json:"decl_pos"`
+	DeclNeg               float64 `json:"decl_neg"`
+	NearestNeighbour      float64 `json:"nearest_neighbour"`
+	DetFlag               int64   `json:"det_flag"`
+	OpticalLoadingWarning float64 `json:"optical_loading_warning"`
+	StrayLightWarning     int64   `json:"stray_light_warning"`
+	Snr                   float64 `json:"snr"`
+	CtsInPsfFit           int64   `json:"cts_in_psf_fit"`
+	BgRateInPsfFit        float64 `json:"bg_rate_in_psf_fit"`
+	Rate                  float64 `json:"rate"`
+	RatePos               float64 `json:"rate_pos"`
+	RateNeg               float64 `json:"rate_neg"`
+	CtsInRate             int64   `json:"cts_in_rate"`
+	Mjd                   float64 `json:"mjd"`
+}

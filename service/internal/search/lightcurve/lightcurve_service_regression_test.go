@@ -1,6 +1,8 @@
 package lightcurve_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/dirodriguezm/xmatch/service/internal/repository"
@@ -9,6 +11,12 @@ import (
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/ztfdr"
 	"github.com/stretchr/testify/require"
 )
+
+type stubXwaveRepository struct{}
+
+func (stubXwaveRepository) FindSwiftDetectionsByObjectIDs(context.Context, []string) ([]repository.SwiftDetection, error) {
+	return nil, nil
+}
 
 type stubExternalClient struct {
 	result lc.ClientResult
@@ -24,6 +32,7 @@ func (c stubExternalClient) FetchLightcurve(float64, float64, float64, int) lc.C
 
 type stubConesearchService struct {
 	results       []conesearch.MetadataResult
+	err           error
 	catalogTarget *string
 }
 
@@ -31,7 +40,7 @@ func (s *stubConesearchService) FindMetadataByConesearch(_, _, _ float64, _ int,
 	if s.catalogTarget != nil {
 		*s.catalogTarget = catalog
 	}
-	return s.results, nil
+	return s.results, s.err
 }
 
 func TestGetLightcurve_AppliesZtfDrFilter(t *testing.T) {
@@ -48,6 +57,7 @@ func TestGetLightcurve_AppliesZtfDrFilter(t *testing.T) {
 			Catalog: "ztf",
 			Data:    []conesearch.MetadataExtended{{Metadata: repository.Metadata{ID: "1", Catalog: "ztf"}}},
 		}}},
+		stubXwaveRepository{},
 	)
 	require.NoError(t, err)
 
@@ -67,6 +77,7 @@ func TestGetLightcurve_ReturnsClientDataWhenConesearchHasNoMatches(t *testing.T)
 			Filter: ztfdr.Filter,
 		}},
 		&stubConesearchService{},
+		stubXwaveRepository{},
 	)
 	require.NoError(t, err)
 
@@ -104,6 +115,7 @@ func TestGetLightcurve_ExecutesOnlySelectedCatalogClient(t *testing.T) {
 				Data:    []conesearch.MetadataExtended{{Metadata: repository.Metadata{ID: "1", Catalog: "ztf"}}},
 			}},
 		},
+		stubXwaveRepository{},
 	)
 	require.NoError(t, err)
 
@@ -137,6 +149,7 @@ func TestGetLightcurve_AllwiseAliasUsesNeowiseSource(t *testing.T) {
 			},
 		},
 		&stubConesearchService{catalogTarget: &conesearchCatalog},
+		stubXwaveRepository{},
 	)
 	require.NoError(t, err)
 
@@ -145,6 +158,23 @@ func TestGetLightcurve_AllwiseAliasUsesNeowiseSource(t *testing.T) {
 	require.Equal(t, 0, ztfCalls)
 	require.Equal(t, 1, neowiseCalls)
 	require.Equal(t, "allwise", conesearchCatalog)
+}
+
+func TestGetLightcurve_ReturnsConesearchError(t *testing.T) {
+	conesearchErr := errors.New("conesearch failed")
+	service, err := lc.New(
+		[]lc.Source{{
+			Catalog: "ztf",
+			Client:  stubExternalClient{},
+			Filter:  lc.DummyLightcurveFilter,
+		}},
+		&stubConesearchService{err: conesearchErr},
+		stubXwaveRepository{},
+	)
+	require.NoError(t, err)
+
+	_, err = service.GetLightcurve(10, -10, 0.2, 10, "ztf")
+	require.ErrorIs(t, err, conesearchErr)
 }
 
 func TestGetLightcurve_AllCatalogDoesNotDuplicateFilteredSource(t *testing.T) {
@@ -167,6 +197,7 @@ func TestGetLightcurve_AllCatalogDoesNotDuplicateFilteredSource(t *testing.T) {
 			Catalog: "ztf",
 			Data:    []conesearch.MetadataExtended{{Metadata: repository.Metadata{ID: "1", Catalog: "ztf"}}},
 		}}},
+		stubXwaveRepository{},
 	)
 	require.NoError(t, err)
 

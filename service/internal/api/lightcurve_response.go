@@ -2,12 +2,16 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/neowise"
+	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/swift"
 	"github.com/dirodriguezm/xmatch/service/internal/search/lightcurve/ztfdr"
 )
+
+var errNilLightcurveObject = errors.New("unsupported nil lightcurve object")
 
 // LightcurveResponse represents the public JSON contract for the lightcurve endpoint.
 //
@@ -69,56 +73,45 @@ func newLightcurveEntries(objects []lightcurve.LightcurveObject) ([]LightcurveEn
 }
 
 func newLightcurveEntry(object lightcurve.LightcurveObject) (LightcurveEntry, error) {
+	var catalog string
 	switch detection := object.(type) {
 	case ztfdr.Detection:
-		return newZtfEntry(detection)
+		catalog = "ztf"
 	case *ztfdr.Detection:
 		if detection == nil {
-			return LightcurveEntry{}, fmt.Errorf("unsupported nil lightcurve object")
+			return LightcurveEntry{}, errNilLightcurveObject
 		}
-		return newZtfEntry(*detection)
+		catalog = "ztf"
 	case neowise.Detection:
-		return newNeowiseEntry(detection)
+		catalog = "neowise"
 	case *neowise.Detection:
 		if detection == nil {
-			return LightcurveEntry{}, fmt.Errorf("unsupported nil lightcurve object")
+			return LightcurveEntry{}, errNilLightcurveObject
 		}
-		return newNeowiseEntry(*detection)
+		catalog = "neowise"
+	case swift.Detection:
+		catalog = "swift"
+	case *swift.Detection:
+		if detection == nil {
+			return LightcurveEntry{}, errNilLightcurveObject
+		}
+		catalog = "swift"
 	default:
 		return LightcurveEntry{}, fmt.Errorf("unsupported lightcurve object type %T", object)
 	}
-}
 
-func newZtfEntry(detection ztfdr.Detection) (LightcurveEntry, error) {
-	data, err := dataFromObject(detection)
+	data, err := dataFromObject(object)
 	if err != nil {
 		return LightcurveEntry{}, err
 	}
 
 	return LightcurveEntry{
-		Catalog:  "ztf",
-		ID:       detection.GetId(),
-		ObjectID: detection.GetObjectId(),
-		Mjd:      detection.GetMjd(),
-		Mag:      detection.GetBrightness(),
-		Magerr:   detection.GetBrightnessError(),
-		Data:     data,
-	}, nil
-}
-
-func newNeowiseEntry(detection neowise.Detection) (LightcurveEntry, error) {
-	data, err := dataFromObject(detection)
-	if err != nil {
-		return LightcurveEntry{}, err
-	}
-
-	return LightcurveEntry{
-		Catalog:  "neowise",
-		ID:       detection.GetId(),
-		ObjectID: detection.GetObjectId(),
-		Mjd:      detection.GetMjd(),
-		Mag:      detection.GetBrightness(),
-		Magerr:   detection.GetBrightnessError(),
+		Catalog:  catalog,
+		ID:       object.GetId(),
+		ObjectID: object.GetObjectId(),
+		Mjd:      object.GetMjd(),
+		Mag:      object.GetBrightness(),
+		Magerr:   object.GetBrightnessError(),
 		Data:     data,
 	}, nil
 }

@@ -82,7 +82,7 @@ func TestGetObjectIds_Empty(t *testing.T) {
 		"ztf",
 	).Return([]conesearch.MetadataResult{}, nil)
 
-	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, mockService)
+	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, mockService, NewMockXwaveLightcurveRepository(t))
 	require.NoError(t, err)
 
 	objs, err := lightcurveService.getObjects(0, 0, 0, 1, "ztf")
@@ -110,7 +110,7 @@ func TestGetObjectIds_NonEmpty(t *testing.T) {
 		},
 	}, nil)
 
-	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, mockService)
+	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, mockService, NewMockXwaveLightcurveRepository(t))
 	require.NoError(t, err)
 
 	objs, err := lightcurveService.getObjects(0, 0, 0, 1, "allwise")
@@ -145,7 +145,7 @@ func TestMergeClientResults_NoError(t *testing.T) {
 	results <- clientResult2
 	close(results)
 
-	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t))
+	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t), NewMockXwaveLightcurveRepository(t))
 	require.NoError(t, err)
 
 	lightcurve, err := lightcurveService.mergeClientResults(results)
@@ -179,7 +179,7 @@ func TestMergeClientResults_WithError(t *testing.T) {
 	results <- clientResult3
 	close(results)
 
-	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t))
+	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t), NewMockXwaveLightcurveRepository(t))
 	require.NoError(t, err)
 
 	lightcurve, err := lightcurveService.mergeClientResults(results)
@@ -190,31 +190,6 @@ func TestMergeClientResults_WithError(t *testing.T) {
 	}, lightcurve.Detections)
 }
 
-func TestExtractObjectIds_PreservesCatalog(t *testing.T) {
-	lightcurveService, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t))
-	require.NoError(t, err)
-
-	metadataResult := make(chan []conesearch.MetadataResult, 1)
-	errors := make(chan error, 1)
-	metadataResult <- []conesearch.MetadataResult{
-		{
-			Catalog: "ztf",
-			Data:    []conesearch.MetadataExtended{{Metadata: repository.Metadata{ID: "ZTF1", Catalog: "ztf"}}},
-		},
-		{
-			Catalog: "gaia",
-			Data:    []conesearch.MetadataExtended{{Metadata: repository.Metadata{ID: "GAIA1", Catalog: "gaia"}}},
-		},
-	}
-
-	ids, objects, err := lightcurveService.extractObjectIds(metadataResult, errors)
-	require.NoError(t, err)
-	require.Equal(t, []string{"ZTF1", "GAIA1"}, ids)
-	require.Len(t, objects, 2)
-	require.Equal(t, "ztf", objects[0].Catalog)
-	require.Equal(t, "gaia", objects[1].Catalog)
-}
-
 func TestMergeLightcurves(t *testing.T) {
 	lightcurve1 := Lightcurve{
 		Detections: []LightcurveObject{TestDetection{"1", "ALLWISE1", 1, 1, 1}},
@@ -223,7 +198,7 @@ func TestMergeLightcurves(t *testing.T) {
 		Detections: []LightcurveObject{TestDetection{"2", "GAIA1", 1, 1, 1}},
 	}
 
-	service, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t))
+	service, err := New([]Source{testSource(NewMockExternalClient(t))}, NewMockConesearchService(t), NewMockXwaveLightcurveRepository(t))
 	require.NoError(t, err)
 
 	result := service.mergeLightcurves([]Lightcurve{lightcurve1, lightcurve2})

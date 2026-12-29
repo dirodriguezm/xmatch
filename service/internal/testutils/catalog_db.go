@@ -35,6 +35,15 @@ import (
 func CatalogDB(t *testing.T) *repository.Queries {
 	t.Helper()
 
+	_, queries := CatalogDBWithConn(t)
+	return queries
+}
+
+// CatalogDBWithConn returns both the underlying connection and repository
+// backed by a fresh SQLite database with every migration applied.
+func CatalogDBWithConn(t *testing.T) (*sql.DB, *repository.Queries) {
+	t.Helper()
+
 	_, file, _, ok := runtime.Caller(0)
 	require.True(t, ok)
 	migrationsDir := filepath.Join(filepath.Dir(file), "..", "db", "migrations")
@@ -54,5 +63,5 @@ func CatalogDB(t *testing.T) *repository.Queries {
 	})
 	require.NoError(t, db.Ping())
 
-	return repository.New(db)
+	return db, repository.New(db)
 }

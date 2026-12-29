@@ -17,3 +17,4 @@ packages:
     interfaces:
       ExternalClient:
       ConesearchService:
+      XwaveLightcurveRepository:

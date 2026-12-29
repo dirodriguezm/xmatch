@@ -87,8 +87,8 @@ let
             --replace "/private/tmp/nix-build-healpix-1.16.5.drv-0/source" "$out"
       ''
       else ''
-        patchelf --set-rpath "${pkgs.cfitsio}/lib:$out/lib" $out/lib/libhealpix_cxx.so.4.0.5
-        patchelf --set-rpath "${pkgs.cfitsio}/lib:$out/lib" $out/lib/libsharp.so.2.0.2
+        patchelf --set-rpath "${pkgs.gcc.cc.lib}/lib:${pkgs.cfitsio}/lib:$out/lib" $out/lib/libhealpix_cxx.so.4.0.5
+        patchelf --set-rpath "${pkgs.gcc.cc.lib}/lib:${pkgs.cfitsio}/lib:$out/lib" $out/lib/libsharp.so.2.0.2
 
         sed -i "s|includedir=.|includedir=$out/include|g" $out/lib/pkgconfig/healpix_cxx.pc
         sed -i "s|/build/source/|$out/|g" $out/lib/pkgconfig/healpix_cxx.pc
@@ -248,7 +248,7 @@ in {
         go build -o build/main cmd/*.go
         LOG_LEVEL="''${LOG_LEVEL:-debug}" ./build/main "$1" "$2"
       '';
-      description = "Build and run an application (run <application> [flags])";
+      description = "Build and run an application (run <application> [flags]: server, indexer or lightcurve-indexer)";
     };
 
     xwave-migrate = {

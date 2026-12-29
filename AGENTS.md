@@ -1,79 +1,35 @@
-# ALeRCE xmatch - Agent Guidelines
+# AGENTS.md
 
-## Project Overview
+## What this repo is
+XWave (xmatch) is an astronomical cross-match product. Its main flows are single and bulk cone searches, catalog metadata and light-curve lookups through the HTTP API and web UI, and offline ingestion of catalog files into HEALPix-indexed SQLite databases. The backend uses Go 1.26, Gin, actor-based indexing pipelines, SQLC, SQLite, and HEALPix C++; the frontend uses Next.js, React, TypeScript, Ant Design, and Tailwind. Devenv provides the reproducible development environment.
 
-- **Language**: Go (1.24+)
-- **Framework**: Gin web framework, actor pattern
-- **Database**: SQLite
-- **Build tool**: Devenv (scripts for tasks, Nix for the environment)
+## Architecture
+- `service/cmd/` and `service/internal/app/` - entry points and dependency/configuration wiring for the `server` and `indexer`; keep composition here.
+- `service/internal/api/` - Gin routes, request parsing, response serialization, and HTTP tests; domain logic belongs in `service/internal/search/`.
+- `service/internal/search/` - cone-search, metadata, and light-curve services.
+- `service/internal/catalog/` and `service/internal/catalog_indexer/` - catalog-specific schemas/conversions and generic actor-based readers, indexers, writers, and pipelines. See [Adding a New Catalog](ADD_NEW_CATALOG.md).
+- `service/internal/db/` and `service/internal/repository/` - migrations and SQLC query definitions, plus the repository data-access boundary and its generated models/queries.
+- `ui/` - Next.js App Router interface, server route handlers, and generated API types. See the [UI README](ui/README.md).
+- `healpix/` and `deploy/` - the HEALPix Go/SWIG submodule and deployment assets; see their respective READMEs ([HEALPix](healpix/README.md), [deployment](deploy/README.md)).
 
-## Environment Setup
+## Key constraints
+- Run Go builds and tests inside Devenv. It supplies the HEALPix/CFITSIO CGO environment and initializes the submodule and SWIG bindings on shell entry.
+- SQLite access goes through `service/internal/repository/`. Change schema and queries in `service/internal/db/`, then run `cd service/internal/db && sqlc generate`; never hand-edit generated `db.go`, `models.go`, or `*.sql.go` files.
+- Treat generated files as outputs: regenerate Swagger with `xwave-docs`, UI API types with `cd ui && yarn generate:types`, and mocks with `xwave-mock`. Do not manually edit their generated outputs.
 
-The project uses [Devenv](https://devenv.sh) for reproducible development environments (no flakes, no direnv). Ensure you have Nix installed, then enable auto-activation by adding the hook to your shell config (e.g. `~/.bashrc` or `~/.zshrc`):
+## Conventions
+- Format Go with `gofmt`; tests use Testify and live beside the code. Run focused package tests while iterating, then `xwave-test` (includes the race detector) and `cd service && golangci-lint run ./...` before finishing backend changes.
+- Add sequentially numbered `.up.sql`/`.down.sql` migration pairs. Database-backed behavior needs an appropriate integration test (`*_integration_test.go`).
+- New or changed endpoints need API handler coverage and regenerated Swagger/UI types.
+- UI work uses Yarn 1 (`yarn.lock` only). Run `yarn test`, `yarn lint`, and `yarn knip` from `ui/`; use Prettier for formatting.
 
-```bash
-eval "$(devenv hook bash)"
-```
+## Where to start
+- **Setup, builds, and commands:** follow the [repository overview and command reference](README.md); enter the environment with `devenv shell`.
+- **Adding a catalog:** follow [ADD_NEW_CATALOG.md](ADD_NEW_CATALOG.md) end to end, including migrations, SQLC generation, registration switches, and tests.
+- **Changing the API:** trace `service/internal/api/routes.go` → handlers → `service/internal/search/` → repository; consult the [OpenAPI spec](service/docs/swagger.yaml) for the current contract.
+- **Fixing a bug:** reproduce it in the nearest package test before changing behavior, then run the broader relevant suite.
+- **Working on the UI or deployment:** start with the [UI README](ui/README.md) or [deployment guide](deploy/README.md), respectively.
 
-Then trust the project directory once:
-
-```bash
-devenv allow
-```
-
-The environment now activates automatically when you enter the project directory. Without the hook, use `devenv shell` to enter it manually. The `xmatch:init-healpix` task runs automatically on shell entry when needed (submodule init + SWIG bindings generation).
-
-## Build Commands
-
-All commands are devenv scripts prefixed with `xwave`, available inside the dev shell (run them from anywhere in the repo; they `cd` into the right directory themselves). Outside the shell, prefix with `devenv shell`, e.g. `devenv shell xwave-build`.
-
-| Command | Description |
-|---------|-------------|
-| `xwave-build` | Build the Go binary (`service/build/main`) |
-| `xwave-release` | Build the fully static release binary (`service/build/main`) |
-| `xwave-run <application> [flags]` | Build and run an application (`server`, `indexer`) |
-| `xwave-live-server` | Run with `air` for live reload |
-| `xwave-docs` | Generate Swagger documentation |
-| `xwave-mock` | Generate mocks with mockery |
-| `xwave-migrate <db>` | Run database migrations on `<db>.db` |
-| `xwave-clean-build` | Remove `service/build/` |
-| `xwave-clean-all` | Clean Go caches and build artifacts |
-| `xwave-clean-db <db>` | Remove the specified database file |
-| `xwave-init-healpix` | Initialize healpix submodule and generate SWIG bindings manually |
-
-## Testing
-
-| Command | Description |
-|---------|-------------|
-| `xwave-test` | Run all tests with `grc` colorization and race detector |
-| `xwave-test-verbose` | Run all tests verbosely with race detector |
-| `devenv shell xwave-test` | Run the test suite from outside the shell (used in CI) |
-
-To run a single test or a specific package, use Go directly:
-
-```bash
-cd service
-go test ./internal/search/conesearch -v -race
-go test -run TestReceive_Mastercat ./internal/catalog_indexer/writer/sqlite
-```
-
-Tests use the `testify` framework (assertions, mocks). Integration tests may require a database; see `*_integration_test.go` files.
-
-## Linting and Code Quality
-
-The development shell includes `golangci-lint`. Run it with:
-
-```bash
-cd service
-golangci-lint run ./...
-```
-
-There is no custom `.golangci.yml`; default linting rules apply.
-
-Format Go code with `gofmt`:
-
-```bash
-cd service
-gofmt -w .
-```
-
+## Do not touch without asking
+- `healpix/` - third-party submodule plus generated SWIG/C++ bindings. Routine initialization is fine; ask before modifying the source, bindings, or submodule revision.
+- `deploy/` and production databases, configuration, or releases - changes and operations that affect production require explicit human approval; see the [deployment strategy](deploy/README.md).

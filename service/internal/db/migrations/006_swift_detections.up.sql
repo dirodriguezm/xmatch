@@ -1,0 +1,30 @@
+CREATE TABLE IF NOT EXISTS swift_detections (
+  detection_id text NOT NULL,
+  dataset_id text NOT NULL,
+  obs_id text NOT NULL,
+  lsxps_id text NOT NULL,
+  band integer NOT NULL,
+  corrected_exposure real NOT NULL,
+  ra real NOT NULL,
+  ra_pos real NOT NULL,
+  ra_neg real NOT NULL,
+  decl real NOT NULL,
+  decl_pos real NOT NULL,
+  decl_neg real NOT NULL,
+  nearest_neighbour real NOT NULL,
+  det_flag integer NOT NULL,
+  optical_loading_warning real NOT NULL,
+  stray_light_warning integer NOT NULL,
+  snr real NOT NULL,
+  cts_in_psf_fit integer NOT NULL,
+  bg_rate_in_psf_fit real NOT NULL,
+  rate real NOT NULL,
+  rate_pos real NOT NULL,
+  rate_neg real NOT NULL,
+  cts_in_rate integer NOT NULL,
+  mjd real NOT NULL,
+  PRIMARY KEY(detection_id),
+  FOREIGN KEY(lsxps_id) REFERENCES mastercat(id)
+);
+
+CREATE INDEX IF NOT EXISTS swift_detections_lsxps_id_idx ON swift_detections (lsxps_id);
